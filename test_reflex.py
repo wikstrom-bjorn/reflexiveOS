@@ -154,5 +154,53 @@ class Loop(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.reflect()
 
+    def test_feedback_loop_requires_review_and_records_outcome(self):
+        proposal = r.reflect()["suggestions"][0]
+        with self.assertRaises(ValueError):
+            r.record_outcome(proposal["id"], "improved", "före granskning")
+        review = r.record_feedback(proposal["id"], "accepted")
+        self.assertEqual(review["experiment"], proposal["experiment"])
+        self.assertEqual((r.STATE / "feedback.jsonl").stat().st_mode & 0o777, 0o600)
+        with self.assertRaises(ValueError):
+            r.record_feedback(proposal["id"], "accepted")
+        outcome = r.record_outcome(proposal["id"], "improved", "Samma kontroll bekräftades.")
+        self.assertEqual(outcome["experiment"], proposal["experiment"])
+        with self.assertRaises(ValueError):
+            r.record_outcome(proposal["id"], "no_change")
+        enriched = r.reflect()["suggestions"][0]
+        self.assertEqual(enriched["prior_review"]["accepted"], 1)
+        self.assertEqual(enriched["prior_outcomes"]["improved"], 1)
+        self.assertIn("historik, inte automatisk inlärning", r.reflection_text(r.reflect()))
+
+    def test_pending_outcomes_survives_restart(self):
+        self.assertEqual(r.pending_outcomes([]), [])
+        rejected = {"type": "review", "id": "ROS-R" + "0" * 16, "decision": "rejected"}
+        self.assertEqual(r.pending_outcomes([rejected]), [])
+        accepted = r.reflect()["suggestions"][0]
+        r.record_feedback(accepted["id"], "accepted")
+        # A fresh read of the file stands in for a restarted desktop session.
+        waiting = r.pending_outcomes(r.reviewed_items() + [rejected])
+        self.assertEqual([x["id"] for x in waiting], [accepted["id"]])
+        r.record_outcome(accepted["id"], "no_change", "Ingen skillnad i samma session.")
+        self.assertEqual(r.pending_outcomes(r.reviewed_items()), [])
+
+    def test_modified_review_keeps_revised_experiment(self):
+        proposal = r.reflect()["suggestions"][0]
+        revised = "Jämför två mätningar med samma sessionsvillkor."
+        event = r.record_feedback(proposal["id"], "modified", revised)
+        self.assertEqual(event["experiment"], revised)
+        self.assertEqual(r.record_outcome(proposal["id"], "inconclusive")["experiment"], revised)
+
+    def test_rejected_suggestion_cannot_have_experiment_outcome(self):
+        proposal = r.reflect()["suggestions"][0]
+        r.record_feedback(proposal["id"], "rejected")
+        with self.assertRaises(ValueError):
+            r.record_outcome(proposal["id"], "improved")
+
+    def test_feedback_can_review_unsaved_desktop_draft(self):
+        proposal = r.reflect("ROS-T002") ["suggestions"][0]
+        event = r.record_feedback(proposal["id"], "accepted", proposal=proposal)
+        self.assertEqual(event["id"], proposal["id"])
+
 if __name__ == "__main__":
     unittest.main()

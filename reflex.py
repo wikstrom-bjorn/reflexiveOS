@@ -354,6 +354,18 @@ def reflect(draft=None):
             if hit and unknown(check):
                 suggest("Minne och drift", f"{cap} nämns i text och har en obekräftad kontroll.",
                         advice, [hit, source(check), reference("CAPABILITIES").name + " · " + cap])
+    feedback = reviewed_items() if STATE.exists() else []
+    reviews = {x["id"]: x for x in feedback if x["type"] == "review"}
+    for card in cards:
+        history = [x for x in reviews.values() if x.get("kind") == card["kind"]]
+        outcomes = [x for x in feedback if x["type"] == "outcome" and
+                    x["id"] in reviews and reviews[x["id"]].get("kind") == card["kind"]]
+        if history:
+            card["prior_review"] = {d:sum(x["decision"] == d for x in history)
+                                    for d in ("accepted", "rejected", "modified")}
+        if outcomes:
+            card["prior_outcomes"] = {r:sum(x["result"] == r for x in outcomes)
+                                      for r in ("improved", "no_change", "worse", "inconclusive")}
     return {"trace": "ROS-T005", "texts": len(notes), "episodes": saved_count,
             "probe_time": stamp if raw else None, "suggestions": cards}
 
@@ -365,9 +377,89 @@ def reflection_text(report):
     for item in report["suggestions"]:
         lines.append(f"{item['kind']} · {item['id']}\n{item['observation']}\n"
                      f"Pröva · {item['experiment']}\nKällor · " + " / ".join(item["sources"]))
+        if item.get("prior_review"):
+            counts = ", ".join(f"{key}: {value}" for key, value in item["prior_review"].items() if value)
+            if counts:
+                lines.append("Tidigare granskningar av denna typ · " + counts)
+        if item.get("prior_outcomes"):
+            counts = ", ".join(f"{key}: {value}" for key, value in item["prior_outcomes"].items() if value)
+            if counts:
+                lines.append("Tidigare utfall av denna typ · " + counts + " (historik, inte automatisk inlärning)")
     if not report["suggestions"]:
         lines.append("Inga förslag med nuvarande regler och underlag.")
     return "\n\n".join(lines)
+
+
+def reviewed_items():
+    path = directory() / "feedback.jsonl"
+    if path.is_symlink():
+        raise ValueError("Feedbackfilen får inte vara en symlänk.")
+    if not path.exists():
+        return []
+    items = []
+    for line in path.read_text().splitlines():
+        item = json.loads(line)
+        if (item.get("type") not in {"review", "outcome"} or
+                not re.fullmatch(r"ROS-R[0-9a-f]{16}", item.get("id", ""))):
+            raise ValueError("Ogiltig feedbackpost. Filen lämnades orörd.")
+        items.append(item)
+    return items
+
+
+def pending_outcomes(items):
+    """Accepted or modified reviews that still lack an outcome, oldest first."""
+    done = {x["id"] for x in items if x["type"] == "outcome"}
+    return [x for x in items if x["type"] == "review" and
+            x.get("decision") in {"accepted", "modified"} and x["id"] not in done]
+
+
+def record_feedback(identifier, decision, note="", proposal=None):
+    if decision not in {"accepted", "rejected", "modified"}:
+        raise ValueError("Välj accepted, rejected eller modified.")
+    if len(note) > 4000 or (decision == "modified" and not note.strip()):
+        raise ValueError("En ändrad rekommendation behöver en beskrivning på högst 4 000 tecken.")
+    if proposal is None:
+        report = reflect()
+        proposal = next((p for p in report["suggestions"] if p["id"] == identifier), None)
+    if proposal is None or proposal.get("id") != identifier:
+        raise ValueError("Förslaget finns inte i den aktuella reflektionen.")
+    items = reviewed_items()
+    if any(x["id"] == identifier and x["type"] == "review" for x in items):
+        raise ValueError("Förslaget har redan granskats. Skapa en ny reflektion för en ny version.")
+    event = {"type":"review", "id":identifier, "decision":decision,
+             "note":note if decision == "modified" else "", "time":now(),
+             "evidence":proposal["sources"], "kind":proposal["kind"],
+             "observation":proposal["observation"],
+             "experiment":note.strip() if decision == "modified" else proposal["experiment"]}
+    path = directory() / "feedback.jsonl"
+    fd = os.open(path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "a") as stream:
+        stream.write(json.dumps(event, ensure_ascii=False) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    return event
+
+
+def record_outcome(identifier, result, note=""):
+    if result not in {"improved", "no_change", "worse", "inconclusive"}:
+        raise ValueError("Ange improved, no_change, worse eller inconclusive.")
+    if len(note) > 4000:
+        raise ValueError("Anteckningen får vara högst 4 000 tecken.")
+    items = reviewed_items()
+    review = next((x for x in reversed(items) if x["id"] == identifier and x["type"] == "review"), None)
+    if review is None or review.get("decision") not in {"accepted", "modified"}:
+        raise ValueError("Granska förslaget innan ett utfall registreras.")
+    if any(x["id"] == identifier and x["type"] == "outcome" for x in items):
+        raise ValueError("Utfallet har redan registrerats för detta experiment.")
+    event = {"type":"outcome", "id":identifier, "result":result, "note":note,
+             "time":now(), "kind":review["kind"], "experiment":review["experiment"]}
+    path = directory() / "feedback.jsonl"
+    fd = os.open(path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, "a") as stream:
+        stream.write(json.dumps(event, ensure_ascii=False) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    return event
 
 
 def main():
@@ -375,6 +467,10 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--reflect", action="store_true", help="Visa lokala förbättringsförslag")
     group.add_argument("--reflect-json", action="store_true", help="Visa förslagen med källor som JSON")
+    group.add_argument("--feedback", action="store_true", help="Visa lokal gransknings- och utfallshistorik")
+    group.add_argument("--review", nargs=2, metavar=("ROS-RID", "BESLUT"))
+    group.add_argument("--outcome", nargs=2, metavar=("ROS-RID", "UTFALL"))
+    parser.add_argument("--note", default="", help="Anteckning för --review modified eller --outcome")
     group.add_argument("--probe", action="store_true")
     group.add_argument("--search")
     group.add_argument("--plan")
@@ -382,7 +478,13 @@ def main():
     group.add_argument("--working", action="store_true", help="Visa det senast sparade arbetsminnet")
     group.add_argument("--save", action="store_true", help="Spara text från standard input")
     args = parser.parse_args()
-    if args.reflect_json:
+    if args.review:
+        print(json.dumps(record_feedback(args.review[0], args.review[1], args.note), ensure_ascii=False))
+    elif args.outcome:
+        print(json.dumps(record_outcome(args.outcome[0], args.outcome[1], args.note), ensure_ascii=False))
+    elif args.feedback:
+        print(json.dumps(reviewed_items() if STATE.exists() else [], ensure_ascii=False, indent=2))
+    elif args.reflect_json:
         print(json.dumps(reflect(), ensure_ascii=False, indent=2))
     elif args.reflect:
         print(reflection_text(reflect()))
@@ -524,7 +626,8 @@ def desktop():
                 subprocess.Popen([ACTIONS[name]], start_new_session=True)
                 show("Startbegäran skickad. Kontrollera fönstret på skrivbordet.")
 
-        def background(job):
+        def background(job, done=None):
+            """Run job off the GTK thread. done(value) runs on the GTK thread on success."""
             nonlocal busy
             if busy:
                 return
@@ -533,20 +636,28 @@ def desktop():
                 box.set_sensitive(False)
             show("Arbetar lokalt …")
 
-            def finish(value):
+            def finish(ok, value):
                 nonlocal busy
                 busy = False
                 for box in (actions, head, editor):
                     box.set_sensitive(True)
-                show(value)
+                if not ok:
+                    show(f"Kunde inte slutföra uppgiften. {value}")
+                elif done:
+                    try:
+                        done(value)
+                    except Exception as exc:
+                        show(f"Kunde inte visa resultatet. {exc}")
+                else:
+                    show(value)
                 return False
 
             def work():
                 try:
-                    value = job()
+                    ok, value = True, job()
                 except Exception as exc:
-                    value = f"Kunde inte slutföra uppgiften. {exc}"
-                GLib.idle_add(finish, value)
+                    ok, value = False, exc
+                GLib.idle_add(finish, ok, value)
             threading.Thread(target=work, daemon=True).start()
 
         def question(provider):
@@ -574,11 +685,116 @@ def desktop():
         button(head, "Bläddra i minnen", browse)
         button(head, "Driftkontroll", lambda: background(probe))
         button(head, "Spara", persist).add_css_class("suggested-action")
+        review_rows = []
+
+        def refresh_outcome_button():
+            try:
+                waiting = pending_outcomes(reviewed_items() if STATE.exists() else [])
+            except Exception as exc:
+                waiting = []
+                show(f"Kunde inte läsa feedbackhistoriken. {exc}")
+            experiment.set_visible(bool(waiting))
+            experiment.set_sensitive(bool(waiting))
+
         def review():
             draft = content()
-            background(lambda: reflection_text(reflect(draft)))
+            background(lambda: reflect(draft), show_review)
+
+        def show_review(report):
+            show(reflection_text(report))
+            while review_rows:
+                root.remove(review_rows.pop())
+
+            def note_dialog(title, prompt, initial, callback):
+                dialog = Gtk.Dialog(title=title, transient_for=win, modal=True)
+                dialog.add_button("Avbryt", Gtk.ResponseType.CANCEL)
+                dialog.add_button("Spara", Gtk.ResponseType.ACCEPT)
+                area = dialog.get_content_area()
+                area.append(Gtk.Label(label=prompt, xalign=0, wrap=True))
+                field = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, height_request=120)
+                field.get_buffer().set_text(initial)
+                area.append(field)
+
+                def answer(d, response):
+                    if response == Gtk.ResponseType.ACCEPT:
+                        buffer = field.get_buffer()
+                        value = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), True)
+                        callback(value)
+                    d.destroy()
+
+                dialog.connect("response", answer)
+                dialog.present()
+
+            for item in report["suggestions"][:3]:
+                box = row()
+                review_rows.append(box)
+                box.append(Gtk.Label(label=item["id"] + " · " + item["kind"], xalign=0, hexpand=True))
+                for decision in ("accepted", "rejected", "modified"):
+                    def save_decision(_button, proposal=item, choice=decision):
+                        try:
+                            def persist_decision(note=""):
+                                try:
+                                    event = record_feedback(proposal["id"], choice, note, proposal=proposal)
+                                    status.set_text("Granskning sparad · " + event["decision"])
+                                    refresh_outcome_button()
+                                except Exception as exc:
+                                    show(f"Kunde inte spara granskningen. {exc}")
+                            if choice == "modified":
+                                note_dialog("Ändra förslaget", "Skriv den version du vill pröva.",
+                                            proposal["experiment"], persist_decision)
+                            else:
+                                persist_decision()
+                        except Exception as exc:
+                            show(f"Kunde inte spara granskningen. {exc}")
+                    widget = Gtk.Button(label=decision.capitalize())
+                    widget.connect("clicked", save_decision)
+                    box.append(widget)
 
         button(actions, "Reflektera", review)
+        def register_outcome():
+            eligible = pending_outcomes(reviewed_items() if STATE.exists() else [])
+            if not eligible:
+                show("Inga accepterade eller ändrade förslag väntar på ett utfall.")
+                return
+            dialog = Gtk.Dialog(title="Registrera experimentutfall", transient_for=win, modal=True)
+            dialog.add_button("Avbryt", Gtk.ResponseType.CANCEL)
+            dialog.add_button("Spara utfall", Gtk.ResponseType.ACCEPT)
+            area = dialog.get_content_area()
+            ids = Gtk.ComboBoxText()
+            for item in eligible:
+                ids.append(item["id"], f"{item['id']} · {item['kind']}")
+            ids.set_active(0)
+            area.append(Gtk.Label(label="Förslag som prövats", xalign=0))
+            area.append(ids)
+            choices = Gtk.ComboBoxText()
+            for key, label in (("improved", "Förbättring"), ("no_change", "Ingen skillnad"),
+                               ("worse", "Försämring"), ("inconclusive", "Oklart")):
+                choices.append(key, label)
+            choices.set_active(0)
+            area.append(Gtk.Label(label="Observerat utfall", xalign=0))
+            area.append(choices)
+            area.append(Gtk.Label(label="Vad hände? Ange kort belägg eller varför utfallet är oklart.",
+                                  xalign=0, wrap=True))
+            field = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, height_request=100)
+            area.append(field)
+
+            def answer(d, response):
+                if response == Gtk.ResponseType.ACCEPT:
+                    buf = field.get_buffer()
+                    note = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True)
+                    try:
+                        event = record_outcome(ids.get_active_id(), choices.get_active_id(), note)
+                        status.set_text("Experimentutfall sparat · " + event["result"])
+                    except Exception as exc:
+                        show(f"Kunde inte spara utfallet. {exc}")
+                    refresh_outcome_button()
+                d.destroy()
+
+            dialog.connect("response", answer)
+            dialog.present()
+
+        experiment = button(actions, "Registrera experimentutfall", register_outcome)
+        refresh_outcome_button()
         button(actions, "Sök lokalt", lambda: show(format_hits(search(content()))))
         button(actions, "Fråga Ollama", lambda: question("Ollama"))
         button(actions, "Fråga Colibri", lambda: question("Colibri"))
