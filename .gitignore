@@ -1,0 +1,12 @@
+# Public release allowlist. Local records and future files are private by default.
+# Review each new source file before adding an exception here.
+/*
+!/.gitignore
+!/README.md
+!/PROTOCOL.md
+!/study.py
+!/reflex.py
+!/reflexive-os
+!/probe.sh
+!/links.py
+!/test_reflex.py
