@@ -4,6 +4,9 @@
 !/.gitignore
 !/README.md
 !/PROTOCOL.md
+!/RESEARCH-NOTE-01.md
+!/INSIGHTS.md
+!/MEASUREMENT.md
 !/study.py
 !/reflex.py
 !/reflexive-os

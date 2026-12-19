@@ -18,7 +18,17 @@ correction on a later task. Independent evidence can overturn both
 judgements. We plan to assess these outcomes separately. A faster answer
 today can coexist with weaker independent judgement tomorrow.
 
-## Research status · 18 December 2026
+## Field observation · 19 December 2026
+
+A single workspace produced 10,960 window records and 252 changes of
+application class. Two tool directories accounted for 582 of 667 text
+differences. How much can those traces tell us about the person at work?
+
+- [Research note 01](RESEARCH-NOTE-01.md) reports the observations and the sampling gap.
+- [Research insights](INSIGHTS.md) covers competing explanations and proposed tests.
+- [Measurement guide](MEASUREMENT.md) gives counting rules, sensitivity checks and a synthetic example.
+
+## Research status · 19 December 2026
 
 | Study | Evidence so far | What this repository provides |
 |---|---|---|

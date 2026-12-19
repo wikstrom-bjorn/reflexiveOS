@@ -7,7 +7,8 @@ from pathlib import Path
 START = "<!-- auto-navigation -->"
 END = "<!-- /auto-navigation -->"
 ROOT = Path(__file__).resolve().parent
-PUBLIC = {ROOT / name for name in ("README.md", "PROTOCOL.md")}
+PUBLIC = {ROOT / name for name in ("README.md", "PROTOCOL.md", "RESEARCH-NOTE-01.md",
+                                  "INSIGHTS.md", "MEASUREMENT.md")}
 
 
 def require(ok, message):

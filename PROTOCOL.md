@@ -145,7 +145,10 @@ Whether these approaches improve everyday research remains open.
 The optional pilot uses historical trace labels ROS-T002 for tool selection,
 ROS-T003 for status checks, ROS-T004 for working memory and ROS-T005 for
 reflection. This public protocol documents their roles. Personal decisions,
-conversation excerpts and machine observations are excluded.
+conversation excerpts and raw machine observations are excluded.
+The [field note](RESEARCH-NOTE-01.md) reports aggregate measurement checks
+from one workspace. These checks do not score H2, H3 or E03 and leave the
+planned comparisons unchanged.
 
 The CLI supports `--save` from standard input, `--working`, `--recent`,
 `--search`, `--plan`, `--reflect-json` and `--probe`. Saving replaces the
@@ -183,5 +186,5 @@ study from a clean checkout before releasing a change.
 
 - ROS-T006 related documents — [ROS-D013 · README](README.md)
 - ROS-T026 related documents — [ROS-D013 · README](README.md)
-- Linked from — [ROS-D013 · README](README.md)
+- Linked from — [ROS-D020 · INSIGHTS](INSIGHTS.md), [ROS-D013 · README](README.md), [ROS-D019 · RESEARCH-NOTE-01](RESEARCH-NOTE-01.md)
 <!-- /auto-navigation -->
