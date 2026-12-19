@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reflexive OS — Human judgement and AI | Björn Wikström</title>
+<meta name="description" content="Can we still spot an error a week after working with AI? Explore the studies, replicate an experiment or help assess a Swedish research pilot.">
+<link rel="canonical" href="https://wikstrom-bjorn.github.io/reflexiveOS/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Base76 Research Lab">
+<meta property="og:url" content="https://wikstrom-bjorn.github.io/reflexiveOS/">
+<meta property="og:title" content="Reflexive OS — What stays with us after AI assistance?">
+<meta property="og:description" content="An open research project on independent judgement. We’re looking for a Swedish-speaking assessor for a pilot on learning and AI.">
+<meta property="og:image" content="https://wikstrom-bjorn.github.io/reflexiveOS/assets/reflexive-os.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Reflexive OS. What stays with us after AI assistance? A blue ribbon twists back on itself.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to research</a>
+<header><div class="wrap bar">
+<a class="brand" href="#top"><img src="assets/mark.svg" width="36" height="36" alt="">Base76 Research Lab</a>
+<nav aria-label="Research"><a href="#studies">Studies</a><a href="#notes">Field notes</a><a href="#collaborate">Collaborate</a></nav>
+<a class="git" href="https://github.com/wikstrom-bjorn/reflexiveOS">GitHub <span aria-hidden="true">↗</span></a>
+</div></header>
+<main id="main">
+<div class="wrap hero">
+<div class="intro">
+<p class="tag"><i></i>Independent research &nbsp;/&nbsp; Sweden</p>
+<h1>Reflexive OS</h1>
+<p class="lead">Can AI help us work faster today and still leave us able to <em>question the result</em> a week later?</p>
+<p class="summary">A research project on how people and AI share the work of remembering, checking evidence and making decisions.</p>
+<div class="actions"><a class="button" href="#studies">Explore the studies <span aria-hidden="true">↓</span></a><a class="textlink" href="#collaborate">Get involved <span aria-hidden="true">↘</span></a></div>
+</div>
+<figure><div class="drawing"><img src="assets/loop.svg" width="640" height="580" fetchpriority="high" alt="A single blue ribbon folds through itself, illustrating feedback between observation and action."></div>
+<figcaption>Fig. 01 &nbsp; / &nbsp; Reciprocal feedback</figcaption></figure>
+</div>
+<aside aria-label="Call for an independent assessor"><div class="wrap call">
+<span class="tag"><b></b>Open call</span><p>We’re looking for a Swedish-speaking assessor for our next study.</p>
+<a class="textlink" href="#assessor">See the role <span aria-hidden="true">↓</span></a>
+</div></aside>
+<section class="wrap" id="studies">
+<div class="section-title"><p class="tag">01 &nbsp;/&nbsp; Research</p><div>
+<h2>Four studies</h2>
+<p>Reflexive OS is a small Linux prototype and a place to test questions about human judgement. We ask what a person can still do alone, what a model can carry forward from another model, and how the tools themselves shape what we observe.</p></div></div>
+<div class="studies">
+<details open><summary><span class="code">E01</span><span>Can we trace an idea back to its source?</span><small>Synthetic test</small></summary>
+<div class="detail"><p>A retrieval rule compared ten pairs of notes twice. Without source labels, it mistakenly flagged five pairs as new connections. With source labels, the number fell to two. The rule still missed a paraphrase.</p>
+<p>Anyone can repeat this small test with Python. The examples were constructed for the study, so the result tells us little about a researcher’s real archive.</p>
+<a class="textlink" href="https://github.com/wikstrom-bjorn/reflexiveOS#reproduce-the-first-experiment">Repeat the experiment ↗</a></div></details>
+<details><summary><span class="code">E02</span><span>Can another model pick up the work?</span><small>Preliminary</small></summary>
+<div class="detail"><p>Two fresh model sessions answered five questions about the same project. One had links between files. The other had file names and identifiers. Both scored five out of five.</p><p>With one reader per condition and no room for a higher score, the test could not distinguish the effect of links. Harder questions and repeated trials would help.</p>
+<a class="textlink" href="https://github.com/wikstrom-bjorn/reflexiveOS/blob/main/PROTOCOL.md">Read the protocol ↗</a></div></details>
+<details><summary><span class="code">E03</span><span>When does a question help us learn?</span><small>Planned pilot</small></summary>
+<div class="detail"><p>One participant will assess 16 research claims under four conditions. They will work alone, receive ordinary AI help, or get an optional question either routinely or when a decisive check is missing and the judgement will be needed again.</p>
+<p>Seven days later, the participant will assess a different, matched case without AI or notes. An independent assessor will score the verdict, the evidence and the justification. No scored sessions have taken place.</p>
+<a class="textlink" href="#assessor">Help assess the pilot ↓</a></div></details>
+<details><summary><span class="code">E04</span><span>Whose work does a computer record?</span><small>Exploratory</small></summary>
+<div class="detail"><p>A separate local classifier read excerpts from one workspace without receiving a file path field or the earlier interpretation. We reversed the answer options to see whether its choices held up.</p><p>Of 29 repeated project revisions, 23 fell below our confidence threshold and three changed category. Only three received a stable label. Most excerpts were shortened. This checks how a method behaves, without establishing who wrote the text.</p>
+<a class="textlink" href="#revisions">See the measurement note ↓</a></div></details>
+</div>
+</section>
+<section class="notes" id="notes"><div class="wrap">
+<div class="section-title"><p class="tag">02 &nbsp;/&nbsp; Field notes</p><div><h2>Revisiting the evidence</h2><p>A finding can change when we ask what each record represents. These notes follow one workspace across an interrupted observation period on 18–19 December 2026.</p></div></div>
+<article class="note"><p class="tag">Note 01</p><div><h3>10,960 events. How many switches?</h3>
+<p>There were 252 changes of application class between consecutive window records. A terminal can change its title many times while someone stays with one task. And a person can switch tasks without changing windows.</p>
+<a class="textlink" href="https://github.com/wikstrom-bjorn/reflexiveOS/blob/main/RESEARCH-NOTE-01.md">Read the field note ↗</a></div></article>
+<article class="note" id="revisions"><p class="tag">Note 02</p><div><h3>What counts as a revision?</h3>
+<p>Two tool directories accounted for 582 of 667 text differences. Then we checked the earlier version of each file. In 628 cases, the comparison started with empty text. A first observation can include a document written long before the study began.</p>
+<div class="chart" role="group" aria-label="Share of recorded differences in the two tool directories">
+<h4>Share in tool directories</h4>
+<div>All recorded differences <strong>582 / 667 · 87.3%</strong></div><div class="track"><i style="width:87.3%"></i></div>
+<div>Revisions on previously seen paths <strong>1 / 39 · 2.6%</strong></div><div class="track"><i style="width:2.56%"></i></div>
+</div>
+<p>Of the 39 subsequent differences, 29 were in the research project, nine elsewhere and one in the tools. This changes the interpretation of the original count. Neither measure identifies authorship or time spent.</p>
+<p class="fine">Exploratory recount of the original interval. Intermediate edits may be missing. The first-capture check preceded the classifier run.</p>
+<a class="textlink" href="https://github.com/wikstrom-bjorn/reflexiveOS/blob/main/MEASUREMENT.md">Original counting method ↗</a>
+</div></article>
+</div></section>
+<section id="collaborate"><div class="wrap section-title">
+<p class="tag">03 &nbsp;/&nbsp; Collaborate</p>
+<div><h2>Join the research</h2>
+<h3 id="assessor">Independent assessor for E03</h3>
+<p>Do you read Swedish and have experience evaluating evidence? We’re looking for someone to score 16 responses to synthetic research cases without knowing which kind of assistance the participant received. You’ll score each verdict, its supporting evidence and the reason for correcting or defending the claim. We’ll discuss the time commitment, confidentiality and possible conflicts of interest before you decide.</p>
+<a class="button" href="mailto:bjorn@bjornwikstrom.com?subject=Reflexive%20OS%20%E2%80%94%20E03%20assessment">Contact Björn <span aria-hidden="true">↗</span></a>
+<h3>Review a method or repeat a test</h3><p>Suggest a competing explanation, share a synthetic example or report a replication. You can write in English or Swedish. GitHub issues are public, so keep personal details, case materials and scoring keys out of the discussion.</p>
+<a class="textlink" href="https://github.com/wikstrom-bjorn/reflexiveOS/issues/new?title=Research%20collaboration%20-%20">Open a research issue ↗</a>
+</div></div></section>
+</main>
+<footer><div class="wrap foot"><div><strong>Björn Wikström</strong><p>Independent researcher · Base76 Research Lab · Sjöbo, Sweden</p><a href="mailto:bjorn@bjornwikstrom.com">bjorn@bjornwikstrom.com</a></div>
+<a href="#top">Back to top ↑</a></div></footer>
+</body></html>
