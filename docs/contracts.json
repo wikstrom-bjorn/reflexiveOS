@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "status": "candidate_not_formally_verified",
+  "contracts": [
+    {
+      "id": "INV-01",
+      "function": "plan",
+      "property": "Returns allowlisted action or None; does not execute",
+      "trace": "ROS-T002"
+    },
+    {
+      "id": "INV-02",
+      "function": "reflect",
+      "property": "Does not invoke models, execute plans or update matcher rules",
+      "trace": "ROS-T005"
+    },
+    {
+      "id": "INV-03",
+      "function": "record_outcome",
+      "property": "Requires accepted or modified review in loaded history",
+      "trace": "ROS-T005",
+      "limitations": [
+        "Concurrent writers not serialized"
+      ]
+    },
+    {
+      "id": "INV-04",
+      "function": "save",
+      "property": "Creates exclusive episode before replacing working copy",
+      "trace": "ROS-T004",
+      "limitations": [
+        "Not a multi-file transaction"
+      ]
+    },
+    {
+      "id": "INV-05",
+      "function": "ask",
+      "property": "Project context search excludes personal episodes",
+      "limitations": [
+        "User question may contain sensitive text"
+      ]
+    }
+  ]
+}

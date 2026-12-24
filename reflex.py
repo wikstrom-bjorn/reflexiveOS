@@ -35,6 +35,10 @@ def now():
 
 
 def directory():
+    """Protect local research state from accidental cross-user access. Reject symlink, foreign
+    ownership and group/other permissions on the state directory. This is not a complete
+    filesystem sandbox or race-free security boundary.
+    """
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     if STATE.is_symlink() or STATE.stat().st_uid != os.getuid() or STATE.stat().st_mode & 0o077:
         raise PermissionError("Minneskatalogen måste vara privat och ägas av dig.")
@@ -61,6 +65,11 @@ def read_note(path):
 
 
 def save(text):
+    """Preserve authored working memory and its historical context (ROS-T004). Reject blank or
+    oversized input; identical working text is a no-op. Create a new exclusive episode
+    before replacing the working pointer. This is not a multi-file transaction or
+    tamper-proof history.
+    """
     if not text.strip() or len(text) > 16000:
         raise ValueError("Skriv 1–16 000 tecken innan du sparar.")
     folder = directory()
@@ -91,6 +100,10 @@ def terms(text):
 
 
 def search(query, memory=True):
+    """Retrieve traceable lexical excerpts, not verified answers. Rank by token overlap and
+    trace identifiers; return at most five hits. The memory flag excludes personal episodes
+    for model-context retrieval. Relevance is heuristic, not evidence of truth.
+    """
     words = terms(query)
     words.update(ALIASES[t] for t in list(words) if t in ALIASES)
     if not words:
@@ -128,6 +141,10 @@ def search(query, memory=True):
 
 
 def plan(text):
+    """Separate interpretation from authority to act. Recognize only a complete allowlisted
+    Swedish launch phrase; return a name or None. Never launch a process here. The desktop
+    confirmation is a separate boundary.
+    """
     # Match the entire phrase. No code is loaded from outside the checkout.
     phrase = " ".join(text.casefold().split())
     match = re.fullmatch(r"öppna (webbläsaren|terminalen)[.!]?", phrase)
@@ -135,6 +152,11 @@ def plan(text):
 
 
 def ask(provider, text):
+    """Request an explicitly selected local model's unverified suggestion. Send the question
+    and up to three project excerpts, excluding personal episode retrieval. The question
+    itself may contain sensitive text. No external fallback or tool execution is provided;
+    loopback does not establish service trust.
+    """
     if not text.strip() or len(text) > 4000:
         raise ValueError("Frågan behöver vara 1–4 000 tecken.")
     port, model = LOCAL[provider]
@@ -171,6 +193,10 @@ def format_hits(hits):
 
 
 def parse_probe(raw):
+    """Validate the expected observation schema before interpreting system status (ROS-T003).
+    Require twenty distinct expected checks and one parseable timestamp.
+    Observed/unconfirmed are reported states, not proof of system health.
+    """
     lines = raw.splitlines()
     rows = [line.split("\t") for line in lines[1:]]
     expected = set(re.findall(r"^check (C\d+) (\S+) ", (ROOT / "probe.sh").read_text(), re.M))
@@ -198,6 +224,10 @@ def write_report(path, data):
 
 
 def probe():
+    """Collect a bounded local status observation and preserve the preceding changed report.
+    Unconfirmed means the check could not establish availability, not that the capability
+    failed. No remediation is performed.
+    """
     run = subprocess.run(["/usr/bin/bash", str(ROOT / "probe.sh")], capture_output=True,
                          text=True, timeout=65)
     if run.returncode not in (0, 1):
@@ -227,7 +257,13 @@ def digest(value):
 
 
 def memory_links(notes):
-    """Match distinct texts, never infer independence from their number."""
+    """Propose lexical comparisons for human review (E01, ROS-T005).
+
+    Filter marked derivatives, shared source labels and near-duplicates;
+    retain some contrasts involving negation. Labels are self-reported and
+    overlap is not semantic equivalence or independent evidence. See PROTOCOL.md
+    for the synthetic baseline and known false positives and negatives.
+    """
     ignored = set("alla även bara blir blev efter från flera samma detta genom eller gör måste behöver "
                   "skulle varje under igen mina mitt mer med till för att där här också alltid mycket "
                   "själv före ännu nästa gång finns testa fungerar inte aldrig utan källa summary "
@@ -269,7 +305,13 @@ def memory_links(notes):
 
 
 def reflect(draft=None):
-    """Local, on-demand suggestions only. Never invoke a model or execute a plan."""
+    """Produce source-labelled, local suggestions for review (ROS-T005).
+
+    Read up to 50 saved episodes, optional draft and probe history. Feedback
+    counts contextualize suggestions without updating the rules. No model call
+    or plan execution occurs here. Results depend on the current local state;
+    source labels identify inputs but do not establish their accuracy.
+    """
     cards = []
     def suggest(kind, observed, test, sources):
         key = digest(json.dumps([kind, observed, test, sources], ensure_ascii=False))
@@ -414,6 +456,11 @@ def pending_outcomes(items):
 
 
 def record_feedback(identifier, decision, note="", proposal=None):
+    """Record a human review separately from its eventual outcome (ROS-T005). Validate
+    decision, note and proposal identifier; reject an already reviewed ID in the loaded
+    history. Append the recorded evidence and experiment without changing matcher rules. A
+    supplied proposal is trusted by this function; concurrent writers are not serialized.
+    """
     if decision not in {"accepted", "rejected", "modified"}:
         raise ValueError("Välj accepted, rejected eller modified.")
     if len(note) > 4000 or (decision == "modified" and not note.strip()):
@@ -441,6 +488,10 @@ def record_feedback(identifier, decision, note="", proposal=None):
 
 
 def record_outcome(identifier, result, note=""):
+    """Record a reported experiment outcome only after an accepted or modified review. Reject
+    duplicate outcomes in the loaded history. This is a human report, not independent
+    validation or automatic learning; concurrent writers are not serialized.
+    """
     if result not in {"improved", "no_change", "worse", "inconclusive"}:
         raise ValueError("Ange improved, no_change, worse eller inconclusive.")
     if len(note) > 4000:
@@ -505,6 +556,10 @@ def main():
 
 
 def desktop():
+    """Expose explicit user-initiated operations through GTK. Launch proposals require a
+    separate confirmation and are cancelled by editor changes. Model requests are explicit
+    and local. These UI boundaries are not authentication or formal proofs.
+    """
     import gi
     import threading
     gi.require_version("Gtk", "4.0")
